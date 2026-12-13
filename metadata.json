@@ -1,0 +1,6 @@
+{
+  "name": "Noi Doi",
+  "description": "Aplicație privată 18+ pentru cupluri: provocări intime, fantezii comune, jocuri de rol, zaruri și generator AI fără cenzură.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

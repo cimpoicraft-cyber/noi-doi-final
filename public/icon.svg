@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#2a0810"/>
+      <stop offset="65%" stop-color="#0d0508"/>
+      <stop offset="100%" stop-color="#070507"/>
+    </radialGradient>
+    <linearGradient id="crimsonGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff2e54"/>
+      <stop offset="55%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#d4af37"/>
+    </linearGradient>
+    <linearGradient id="goldGlow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#goldGlow)" stroke-width="3" stroke-opacity="0.35"/>
+  <!-- Intertwined sensual rings / flame silhouette -->
+  <path d="M256 122 C292 178, 356 210, 356 286 C356 346, 310 388, 256 388 C202 388, 156 346, 156 286 C156 226, 208 186, 232 146 C236 184, 252 204, 270 218 C258 188, 252 156, 256 122 Z" fill="url(#crimsonGold)"/>
+  <path d="M256 218 C280 246, 304 272, 304 308 C304 338, 282 360, 256 360 C230 360, 208 338, 208 308 C208 274, 234 250, 256 218 Z" fill="#070507" fill-opacity="0.82"/>
+  <circle cx="256" cy="306" r="18" fill="url(#goldGlow)"/>
+</svg>

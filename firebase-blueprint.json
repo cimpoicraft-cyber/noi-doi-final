@@ -1,0 +1,361 @@
+{
+  "entities": {
+    "CoupleRoom": {
+      "title": "CoupleRoom",
+      "description": "Shared pairing room linking two partner devices via a pairing code.",
+      "type": "object",
+      "properties": {
+        "pairCode": {
+          "type": "string",
+          "maxLength": 32,
+          "minLength": 4,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "partnerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "p1Name": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "p2Name": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "pairCode",
+        "ownerUid",
+        "partnerUid",
+        "p1Name",
+        "p2Name",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedSecretChallenge": {
+      "title": "SharedSecretChallenge",
+      "description": "Secret challenge sent between paired devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "fromPartnerIndex": { "type": "integer" },
+        "toPartnerIndex": { "type": "integer" },
+        "teaserMessage": { "type": "string", "maxLength": 300 },
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "intensity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "later", "dismissed"] },
+        "presetId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "fromPartnerIndex",
+        "toPartnerIndex",
+        "teaserMessage",
+        "title",
+        "description",
+        "intensity",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedCoupon": {
+      "title": "SharedCoupon",
+      "description": "Couple coupon shared and redeemed across paired devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "presetId": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "intensity": { "type": "integer" },
+        "fromPartnerIndex": { "type": "integer" },
+        "toPartnerIndex": { "type": "integer" },
+        "status": { "type": "string", "enum": ["available", "redeemed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "title",
+        "description",
+        "intensity",
+        "fromPartnerIndex",
+        "toPartnerIndex",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedHistoryItem": {
+      "title": "SharedHistoryItem",
+      "description": "Completed challenge entry synchronized between both phones.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "challengeId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "category": { "type": "string", "maxLength": 64 },
+        "intensity": { "type": "integer" },
+        "activePartner": { "type": "string", "maxLength": 64 },
+        "targetPartner": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["completed", "skipped", "later"] },
+        "completedAtIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "challengeId",
+        "title",
+        "description",
+        "category",
+        "intensity",
+        "activePartner",
+        "targetPartner",
+        "status",
+        "completedAtIso",
+        "createdAt"
+      ]
+    },
+    "SharedFantasyVotes": {
+      "title": "SharedFantasyVotes",
+      "description": "Fantasy Match votes for partner p1 or p2 inside a paired couple room.",
+      "type": "object",
+      "properties": {
+        "partnerKey": { "type": "string", "enum": ["p1", "p2"] },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "votes": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["partnerKey", "updatedBy", "votes", "updatedAt"]
+    },
+    "SharedSection": {
+      "title": "SharedSection",
+      "description": "Synchronized shared state section (profile, lists, journal, stories, bucket, wishlist, calendar, extras, quiz_p1, quiz_p2, never_p1, never_p2, never_custom, bodymap_p1, bodymap_p2, board_game) inside a couple room.",
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "enum": ["profile", "lists", "journal", "stories", "bucket", "wishlist", "calendar", "extras", "quiz_p1", "quiz_p2", "never_p1", "never_p2", "never_custom", "bodymap_p1", "bodymap_p2", "board_game"],
+          "maxLength": 32
+        },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "payload": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sectionId", "updatedBy", "payload", "updatedAt"]
+    },
+    "DistanceChatMessage": {
+      "title": "DistanceChatMessage",
+      "description": "End-to-end encrypted chat message (text, photo, video, audio, or mission) inside a couple room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "senderSlot": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["text", "image", "video", "audio", "mission"] },
+        "iv": { "type": "string", "maxLength": 64 },
+        "ciphertext": { "type": "string", "maxLength": 260000 },
+        "chunkCount": { "type": "integer" },
+        "viewOnce": { "type": "boolean" },
+        "viewOnceConsumed": { "type": "boolean" },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "senderSlot",
+        "kind",
+        "iv",
+        "ciphertext",
+        "chunkCount",
+        "viewOnce",
+        "viewOnceConsumed",
+        "reactions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DistanceChatChunk": {
+      "title": "DistanceChatChunk",
+      "description": "Encrypted binary chunk for a distance chat photo, video, or voice message.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "chunkIndex": { "type": "integer" },
+        "iv": { "type": "string", "maxLength": 64 },
+        "data": { "type": "string", "maxLength": 600000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "chunkIndex", "iv", "data", "createdAt"]
+    },
+    "VaultSyncItem": {
+      "title": "VaultSyncItem",
+      "description": "End-to-end encrypted shared vault photo/video envelope synchronized between both paired partner accounts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "ownerSlot": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["photo", "video"] },
+        "metaIv": { "type": "string", "maxLength": 64 },
+        "metaCipher": { "type": "string", "maxLength": 32000 },
+        "thumbIv": { "type": "string", "maxLength": 64 },
+        "thumbCipher": { "type": "string", "maxLength": 240000 },
+        "chunkCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "ownerSlot",
+        "kind",
+        "metaIv",
+        "metaCipher",
+        "thumbIv",
+        "thumbCipher",
+        "chunkCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultSyncChunk": {
+      "title": "VaultSyncChunk",
+      "description": "Encrypted binary chunk for a synced private vault photo or video.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "chunkIndex": { "type": "integer" },
+        "iv": { "type": "string", "maxLength": 64 },
+        "data": { "type": "string", "maxLength": 600000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "chunkIndex", "iv", "data", "createdAt"]
+    },
+    "CouplePushToken": {
+      "title": "CouplePushToken",
+      "description": "Device Web Push subscription / FCM token and per-device notification preferences and quiet hours.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "partnerSlot": { "type": "integer" },
+        "endpoint": { "type": "string", "maxLength": 1024 },
+        "subscriptionKeys": { "type": "object" },
+        "fcmToken": { "type": "string", "maxLength": 512 },
+        "enabled": { "type": "boolean" },
+        "discreetMode": { "type": "boolean" },
+        "discreetAlias": { "type": "string", "maxLength": 32 },
+        "discreetIcon": { "type": "string", "enum": ["notes", "brand"] },
+        "quietHoursEnabled": { "type": "boolean" },
+        "quietStart": { "type": "string", "maxLength": 5 },
+        "quietEnd": { "type": "string", "maxLength": 5 },
+        "dailyChallengeTime": { "type": "string", "maxLength": 5 },
+        "calendarLeadMinutes": { "type": "integer" },
+        "checkInDelayMinutes": { "type": "integer" },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "types": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "deviceId",
+        "uid",
+        "partnerSlot",
+        "endpoint",
+        "subscriptionKeys",
+        "fcmToken",
+        "enabled",
+        "discreetMode",
+        "discreetAlias",
+        "discreetIcon",
+        "quietHoursEnabled",
+        "quietStart",
+        "quietEnd",
+        "dailyChallengeTime",
+        "calendarLeadMinutes",
+        "checkInDelayMinutes",
+        "timezone",
+        "types",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/couples/{pairCode}": {
+      "schema": { "$ref": "#/entities/CoupleRoom" },
+      "description": "Couple pairing room document keyed by pairing code."
+    },
+    "/couples/{pairCode}/secretChallenges/{secretId}": {
+      "schema": { "$ref": "#/entities/SharedSecretChallenge" },
+      "description": "Secret daytime challenges synced between both phones."
+    },
+    "/couples/{pairCode}/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/SharedCoupon" },
+      "description": "Couple coupons synced between both phones."
+    },
+    "/couples/{pairCode}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/SharedHistoryItem" },
+      "description": "Completed challenge history synced between both phones."
+    },
+    "/couples/{pairCode}/fantasyVotes/{partnerKey}": {
+      "schema": { "$ref": "#/entities/SharedFantasyVotes" },
+      "description": "Partner fantasy match votes (p1 or p2) synced between phones."
+    },
+    "/couples/{pairCode}/sharedSections/{sectionId}": {
+      "schema": { "$ref": "#/entities/SharedSection" },
+      "description": "Shared app sections (profile, quiz, journal, stories, bucket list, wishlist, calendar, rewards, countdown, board_game) synced in real time."
+    },
+    "/couples/{pairCode}/distanceChat/{msgId}": {
+      "schema": { "$ref": "#/entities/DistanceChatMessage" },
+      "description": "End-to-end encrypted distance mode chat messages."
+    },
+    "/couples/{pairCode}/distanceChat/{msgId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/DistanceChatChunk" },
+      "description": "Encrypted media chunks belonging to a distance chat message."
+    },
+    "/couples/{pairCode}/vaultItems/{itemId}": {
+      "schema": { "$ref": "#/entities/VaultSyncItem" },
+      "description": "End-to-end encrypted shared vault photo/video envelopes."
+    },
+    "/couples/{pairCode}/vaultItems/{itemId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/VaultSyncChunk" },
+      "description": "Encrypted media chunks belonging to a shared vault item."
+    },
+    "/couples/{pairCode}/pushTokens/{deviceId}": {
+      "schema": { "$ref": "#/entities/CouplePushToken" },
+      "description": "Registered device push tokens/subscriptions and per-device notification preferences."
+    }
+  }
+}

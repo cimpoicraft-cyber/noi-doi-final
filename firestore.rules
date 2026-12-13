@@ -1,0 +1,525 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthorizedUser() {
+      return isSignedIn() && (
+        request.auth.token.firebase.sign_in_provider == 'anonymous' ||
+        request.auth.token.email_verified == true
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isCoupleMemberData(coupleData) {
+      return coupleData != null && (
+        coupleData.ownerUid == request.auth.uid ||
+        (coupleData.partnerUid != '' && coupleData.partnerUid == request.auth.uid)
+      );
+    }
+
+    function isCoupleMember(pairCode) {
+      return isCoupleMemberData(get(/databases/$(database)/documents/couples/$(pairCode)).data);
+    }
+
+    function isValidCoupleRoom(data, pairCode) {
+      return data.keys().hasAll([
+          'pairCode', 'ownerUid', 'partnerUid', 'p1Name', 'p2Name', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'pairCode', 'ownerUid', 'partnerUid', 'p1Name', 'p2Name', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.pairCode is string && data.pairCode == pairCode && data.pairCode.size() >= 4 && data.pairCode.size() <= 32 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.partnerUid is string && data.partnerUid.size() <= 128 &&
+        data.p1Name is string && data.p1Name.size() >= 1 && data.p1Name.size() <= 40 &&
+        data.p2Name is string && data.p2Name.size() >= 1 && data.p2Name.size() <= 40 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSecretChallenge(data, secretId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'fromPartnerIndex', 'toPartnerIndex',
+          'teaserMessage', 'title', 'description', 'intensity',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'authorUid', 'fromPartnerIndex', 'toPartnerIndex',
+          'teaserMessage', 'title', 'description', 'intensity',
+          'status', 'presetId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == secretId && isValidId(data.id) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.fromPartnerIndex is int && (data.fromPartnerIndex == 0 || data.fromPartnerIndex == 1) &&
+        data.toPartnerIndex is int && (data.toPartnerIndex == 0 || data.toPartnerIndex == 1) &&
+        data.teaserMessage is string && data.teaserMessage.size() >= 1 && data.teaserMessage.size() <= 300 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1500 &&
+        data.intensity is int && data.intensity >= 1 && data.intensity <= 5 &&
+        data.status in ['pending', 'accepted', 'later', 'dismissed'] &&
+        (!('presetId' in data) || (data.presetId is string && data.presetId.size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCoupon(data, couponId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'title', 'description', 'intensity',
+          'fromPartnerIndex', 'toPartnerIndex', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'authorUid', 'presetId', 'title', 'description', 'intensity',
+          'fromPartnerIndex', 'toPartnerIndex', 'status', 'redeemedAt', 'isCustom',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == couponId && isValidId(data.id) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        data.intensity is int && data.intensity >= 1 && data.intensity <= 5 &&
+        data.fromPartnerIndex is int && (data.fromPartnerIndex == 0 || data.fromPartnerIndex == 1) &&
+        data.toPartnerIndex is int && (data.toPartnerIndex == 0 || data.toPartnerIndex == 1) &&
+        data.status in ['available', 'redeemed'] &&
+        (!('presetId' in data) || (data.presetId is string && data.presetId.size() <= 64)) &&
+        (!('redeemedAt' in data) || (data.redeemedAt is string && data.redeemedAt.size() <= 64)) &&
+        (!('isCustom' in data) || data.isCustom is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHistoryItem(data, historyId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'challengeId', 'title', 'description',
+          'category', 'intensity', 'activePartner', 'targetPartner',
+          'status', 'completedAtIso', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'authorUid', 'challengeId', 'title', 'description',
+          'category', 'intensity', 'activePartner', 'targetPartner',
+          'status', 'completedAtIso', 'createdAt'
+        ]) &&
+        data.id is string && data.id == historyId && isValidId(data.id) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.challengeId is string && data.challengeId.size() >= 1 && data.challengeId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.description is string && data.description.size() <= 1500 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 64 &&
+        data.intensity is int && data.intensity >= 1 && data.intensity <= 5 &&
+        data.activePartner is string && data.activePartner.size() >= 1 && data.activePartner.size() <= 64 &&
+        data.targetPartner is string && data.targetPartner.size() >= 1 && data.targetPartner.size() <= 64 &&
+        data.status in ['completed', 'skipped', 'later'] &&
+        data.completedAtIso is string && data.completedAtIso.size() >= 1 && data.completedAtIso.size() <= 64 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFantasyVotes(data, partnerKey) {
+      return data.keys().hasAll(['partnerKey', 'updatedBy', 'votes', 'updatedAt']) &&
+        data.keys().hasOnly(['partnerKey', 'updatedBy', 'votes', 'updatedAt']) &&
+        data.partnerKey is string && data.partnerKey == partnerKey && (partnerKey == 'p1' || partnerKey == 'p2') &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.votes is map && data.votes.size() <= 200 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSharedSection(data, sectionId) {
+      return data.keys().hasAll(['sectionId', 'updatedBy', 'payload', 'updatedAt']) &&
+        data.keys().hasOnly(['sectionId', 'updatedBy', 'payload', 'updatedAt']) &&
+        data.sectionId is string &&
+        data.sectionId == sectionId &&
+        data.sectionId in [
+          'profile', 'lists', 'journal', 'stories', 'bucket',
+          'wishlist', 'calendar', 'extras', 'quiz_p1', 'quiz_p2',
+          'never_p1', 'never_p2', 'never_custom', 'bodymap_p1', 'bodymap_p2',
+          'board_game'
+        ] &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.payload is map && data.payload.size() <= 50 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDistanceChatMessage(data, msgId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'senderSlot', 'kind', 'iv', 'ciphertext',
+          'chunkCount', 'viewOnce', 'viewOnceConsumed', 'reactions',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'authorUid', 'senderSlot', 'kind', 'iv', 'ciphertext',
+          'chunkCount', 'viewOnce', 'viewOnceConsumed', 'reactions',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == msgId && isValidId(data.id) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.senderSlot is int && (data.senderSlot == 0 || data.senderSlot == 1) &&
+        data.kind in ['text', 'image', 'video', 'audio', 'mission'] &&
+        data.iv is string && data.iv.size() >= 1 && data.iv.size() <= 64 &&
+        data.ciphertext is string && data.ciphertext.size() >= 1 && data.ciphertext.size() <= 260000 &&
+        data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 32 &&
+        data.viewOnce is bool &&
+        data.viewOnceConsumed is bool &&
+        data.reactions is map && data.reactions.size() <= 4 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDistanceChatChunk(data) {
+      return data.keys().hasAll(['authorUid', 'chunkIndex', 'iv', 'data', 'createdAt']) &&
+        data.keys().hasOnly(['authorUid', 'chunkIndex', 'iv', 'data', 'createdAt']) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 31 &&
+        data.iv is string && data.iv.size() >= 1 && data.iv.size() <= 64 &&
+        data.data is string && data.data.size() >= 1 && data.data.size() <= 600000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVaultItem(data, itemId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'ownerSlot', 'kind', 'metaIv', 'metaCipher',
+          'thumbIv', 'thumbCipher', 'chunkCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'authorUid', 'ownerSlot', 'kind', 'metaIv', 'metaCipher',
+          'thumbIv', 'thumbCipher', 'chunkCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == itemId && isValidId(data.id) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.ownerSlot is int && (data.ownerSlot == 0 || data.ownerSlot == 1) &&
+        data.kind in ['photo', 'video'] &&
+        data.metaIv is string && data.metaIv.size() >= 1 && data.metaIv.size() <= 64 &&
+        data.metaCipher is string && data.metaCipher.size() >= 1 && data.metaCipher.size() <= 32000 &&
+        data.thumbIv is string && data.thumbIv.size() <= 64 &&
+        data.thumbCipher is string && data.thumbCipher.size() <= 240000 &&
+        data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 32 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVaultChunk(data) {
+      return data.keys().hasAll(['authorUid', 'chunkIndex', 'iv', 'data', 'createdAt']) &&
+        data.keys().hasOnly(['authorUid', 'chunkIndex', 'iv', 'data', 'createdAt']) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 31 &&
+        data.iv is string && data.iv.size() >= 1 && data.iv.size() <= 64 &&
+        data.data is string && data.data.size() >= 1 && data.data.size() <= 600000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPushToken(data, deviceId) {
+      return data.keys().hasAll([
+          'deviceId', 'uid', 'partnerSlot', 'endpoint', 'subscriptionKeys', 'fcmToken',
+          'enabled', 'discreetMode', 'discreetAlias', 'discreetIcon',
+          'quietHoursEnabled', 'quietStart', 'quietEnd', 'dailyChallengeTime',
+          'calendarLeadMinutes', 'checkInDelayMinutes', 'timezone', 'types', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'uid', 'partnerSlot', 'endpoint', 'subscriptionKeys', 'fcmToken',
+          'enabled', 'discreetMode', 'discreetAlias', 'discreetIcon',
+          'quietHoursEnabled', 'quietStart', 'quietEnd', 'dailyChallengeTime',
+          'calendarLeadMinutes', 'checkInDelayMinutes', 'timezone', 'types', 'updatedAt'
+        ]) &&
+        data.deviceId is string && data.deviceId == deviceId && isValidId(data.deviceId) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.partnerSlot is int && (data.partnerSlot == 0 || data.partnerSlot == 1) &&
+        data.endpoint is string && data.endpoint.size() <= 1024 &&
+        data.subscriptionKeys is map && data.subscriptionKeys.size() <= 4 &&
+        data.fcmToken is string && data.fcmToken.size() <= 512 &&
+        data.enabled is bool &&
+        data.discreetMode is bool &&
+        data.discreetAlias is string && data.discreetAlias.size() >= 1 && data.discreetAlias.size() <= 32 &&
+        data.discreetIcon in ['notes', 'brand'] &&
+        data.quietHoursEnabled is bool &&
+        data.quietStart is string && data.quietStart.size() == 5 &&
+        data.quietEnd is string && data.quietEnd.size() == 5 &&
+        data.dailyChallengeTime is string && data.dailyChallengeTime.size() == 5 &&
+        data.calendarLeadMinutes is int && data.calendarLeadMinutes >= 5 && data.calendarLeadMinutes <= 720 &&
+        data.checkInDelayMinutes is int && data.checkInDelayMinutes >= 30 && data.checkInDelayMinutes <= 1440 &&
+        data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64 &&
+        data.types is map && data.types.size() <= 12 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /couples/{pairCode} {
+      allow list: if false;
+      allow get: if isAuthorizedUser() && isValidId(pairCode) && (
+        resource == null || isCoupleMemberData(existing())
+      );
+
+      allow create: if isAuthorizedUser() &&
+        isValidId(pairCode) &&
+        isValidCoupleRoom(incoming(), pairCode) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().partnerUid == '' &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAuthorizedUser() &&
+        isValidId(pairCode) &&
+        isValidCoupleRoom(incoming(), pairCode) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().pairCode == existing().pairCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            existing().partnerUid == '' &&
+            incoming().partnerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['partnerUid', 'updatedBy', 'updatedAt'])
+          ) ||
+          (
+            isCoupleMemberData(existing()) &&
+            incoming().partnerUid == existing().partnerUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['p1Name', 'p2Name', 'updatedBy', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().partnerUid == '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['partnerUid', 'updatedBy', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAuthorizedUser() &&
+        isValidId(pairCode) &&
+        existing().ownerUid == request.auth.uid;
+
+      match /secretChallenges/{secretId} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(secretId) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(secretId) &&
+          isValidSecretChallenge(incoming(), secretId) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if isAuthorizedUser() &&
+          isValidId(secretId) &&
+          isValidSecretChallenge(incoming(), secretId) &&
+          existing().status != 'dismissed' &&
+          incoming().id == existing().id &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          isCoupleMember(pairCode);
+        allow delete: if isAuthorizedUser() && isValidId(secretId) && isCoupleMember(pairCode);
+      }
+
+      match /coupons/{couponId} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(couponId) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(couponId) &&
+          isValidCoupon(incoming(), couponId) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().status == 'available' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if isAuthorizedUser() &&
+          isValidId(couponId) &&
+          isValidCoupon(incoming(), couponId) &&
+          existing().status != 'redeemed' &&
+          incoming().status == 'redeemed' &&
+          incoming().id == existing().id &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'redeemedAt', 'updatedAt']) &&
+          isCoupleMember(pairCode);
+        allow delete: if isAuthorizedUser() && isValidId(couponId) && isCoupleMember(pairCode);
+      }
+
+      match /history/{historyId} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(historyId) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(historyId) &&
+          isValidHistoryItem(incoming(), historyId) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if false;
+        allow delete: if isAuthorizedUser() && isValidId(historyId) && isCoupleMember(pairCode);
+      }
+
+      match /fantasyVotes/{partnerKey} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(partnerKey) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(partnerKey) &&
+          isValidFantasyVotes(incoming(), partnerKey) &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if isAuthorizedUser() &&
+          isValidId(partnerKey) &&
+          isValidFantasyVotes(incoming(), partnerKey) &&
+          incoming().partnerKey == existing().partnerKey &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['votes', 'updatedBy', 'updatedAt']) &&
+          isCoupleMember(pairCode);
+        allow delete: if false;
+      }
+
+      match /sharedSections/{sectionId} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(sectionId) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(sectionId) &&
+          isValidSharedSection(incoming(), sectionId) &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if isAuthorizedUser() &&
+          isValidId(sectionId) &&
+          isValidSharedSection(incoming(), sectionId) &&
+          incoming().sectionId == existing().sectionId &&
+          incoming().updatedBy == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedBy', 'updatedAt']) &&
+          isCoupleMember(pairCode);
+        allow delete: if false;
+      }
+
+      match /distanceChat/{msgId} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(msgId) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(msgId) &&
+          isValidDistanceChatMessage(incoming(), msgId) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().viewOnceConsumed == false &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if isAuthorizedUser() &&
+          isValidId(msgId) &&
+          isValidDistanceChatMessage(incoming(), msgId) &&
+          incoming().id == existing().id &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().senderSlot == existing().senderSlot &&
+          incoming().kind == existing().kind &&
+          incoming().viewOnce == existing().viewOnce &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode) &&
+          (
+            (
+              incoming().viewOnceConsumed == existing().viewOnceConsumed &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
+            ) ||
+            (
+              existing().viewOnce == true &&
+              existing().viewOnceConsumed == false &&
+              incoming().viewOnceConsumed == true &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['viewOnceConsumed', 'ciphertext', 'iv', 'chunkCount', 'updatedAt'])
+            )
+          );
+        allow delete: if isAuthorizedUser() && isValidId(msgId) && isCoupleMember(pairCode);
+
+        match /chunks/{chunkId} {
+          allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+          allow get: if isAuthorizedUser() && isValidId(msgId) && isValidId(chunkId) && isCoupleMember(pairCode);
+          allow create: if isAuthorizedUser() &&
+            isValidId(msgId) &&
+            isValidId(chunkId) &&
+            isValidDistanceChatChunk(incoming()) &&
+            incoming().authorUid == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            isCoupleMember(pairCode);
+          allow update: if false;
+          allow delete: if isAuthorizedUser() && isValidId(msgId) && isValidId(chunkId) && isCoupleMember(pairCode);
+        }
+      }
+
+      match /vaultItems/{itemId} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(itemId) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(itemId) &&
+          isValidVaultItem(incoming(), itemId) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if isAuthorizedUser() &&
+          isValidId(itemId) &&
+          isValidVaultItem(incoming(), itemId) &&
+          incoming().id == existing().id &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().ownerSlot == existing().ownerSlot &&
+          incoming().kind == existing().kind &&
+          incoming().thumbIv == existing().thumbIv &&
+          incoming().thumbCipher == existing().thumbCipher &&
+          incoming().chunkCount == existing().chunkCount &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['metaIv', 'metaCipher', 'updatedAt']) &&
+          isCoupleMember(pairCode);
+        allow delete: if isAuthorizedUser() && isValidId(itemId) && isCoupleMember(pairCode);
+
+        match /chunks/{chunkId} {
+          allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+          allow get: if isAuthorizedUser() && isValidId(itemId) && isValidId(chunkId) && isCoupleMember(pairCode);
+          allow create: if isAuthorizedUser() &&
+            isValidId(itemId) &&
+            isValidId(chunkId) &&
+            isValidVaultChunk(incoming()) &&
+            incoming().authorUid == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            isCoupleMember(pairCode);
+          allow update: if false;
+          allow delete: if isAuthorizedUser() && isValidId(itemId) && isValidId(chunkId) && isCoupleMember(pairCode);
+        }
+      }
+
+      match /pushTokens/{deviceId} {
+        allow list: if isAuthorizedUser() && isCoupleMember(pairCode);
+        allow get: if isAuthorizedUser() && isValidId(deviceId) && isCoupleMember(pairCode);
+        allow create: if isAuthorizedUser() &&
+          isValidId(deviceId) &&
+          isValidPushToken(incoming(), deviceId) &&
+          incoming().uid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          isCoupleMember(pairCode);
+        allow update: if isAuthorizedUser() &&
+          isValidId(deviceId) &&
+          isValidPushToken(incoming(), deviceId) &&
+          incoming().deviceId == existing().deviceId &&
+          incoming().uid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'uid', 'partnerSlot', 'endpoint', 'subscriptionKeys', 'fcmToken',
+            'enabled', 'discreetMode', 'discreetAlias', 'discreetIcon',
+            'quietHoursEnabled', 'quietStart', 'quietEnd', 'dailyChallengeTime',
+            'calendarLeadMinutes', 'checkInDelayMinutes', 'timezone', 'types', 'updatedAt'
+          ]) &&
+          isCoupleMember(pairCode);
+        allow delete: if isAuthorizedUser() && isValidId(deviceId) && isCoupleMember(pairCode);
+      }
+    }
+  }
+}
